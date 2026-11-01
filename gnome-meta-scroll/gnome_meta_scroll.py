@@ -90,6 +90,10 @@ async def handle_device(dev, manager):
     except Exception:
         pass
     finally:
+        try:
+            dev.close()
+        except Exception:
+            pass
         manager.release_device_keys(dev.path)
 
 
@@ -102,14 +106,26 @@ async def monitor_hotplug(tasks, manager):
 
     while True:
         device = await loop.run_in_executor(None, monitor.poll, 2.0)
-        if device and device.action == 'add' and device.device_node and device.device_node.startswith('/dev/input/event'):
-            await asyncio.sleep(0.5)  # give permissions/udev time to settle
-            try:
-                dev = evdev.InputDevice(device.device_node)
-                if is_candidate_device(dev) and dev.path not in tasks:
-                    tasks[dev.path] = asyncio.create_task(handle_device(dev, manager))
-            except Exception:
-                pass
+        if device and device.device_node and device.device_node.startswith('/dev/input/event'):
+            node = device.device_node
+            if device.action == 'remove':
+                if node in tasks:
+                    old_task = tasks.pop(node)
+                    old_task.cancel()
+                    manager.release_device_keys(node)
+            elif device.action == 'add':
+                await asyncio.sleep(0.5)  # give permissions/udev time to settle
+                # If an existing task for this node is somehow still registered, cancel it first
+                if node in tasks:
+                    old_task = tasks.pop(node)
+                    old_task.cancel()
+                    manager.release_device_keys(node)
+                try:
+                    dev = evdev.InputDevice(node)
+                    if is_candidate_device(dev):
+                        tasks[node] = asyncio.create_task(handle_device(dev, manager))
+                except Exception:
+                    pass
 
 
 async def main():
@@ -131,7 +147,18 @@ async def main():
         dead = [p for p, t in tasks.items() if t.done()]
         for p in dead:
             del tasks[p]
-        await asyncio.sleep(5)
+
+        # Scan for any candidate devices that might not have triggered a udev netlink event
+        for path in evdev.list_devices():
+            if path not in tasks:
+                try:
+                    dev = evdev.InputDevice(path)
+                    if is_candidate_device(dev):
+                        tasks[path] = asyncio.create_task(handle_device(dev, manager))
+                except Exception:
+                    pass
+
+        await asyncio.sleep(2)
 
 
 if __name__ == "__main__":
