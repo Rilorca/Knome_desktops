@@ -83,6 +83,12 @@ def is_candidate_device(dev):
         return False
 
 
+class DeviceWatcher:
+    def __init__(self, dev, task):
+        self.dev = dev
+        self.task = task
+
+
 async def handle_device(dev, manager):
     try:
         async for event in dev.async_read_loop():
@@ -97,7 +103,7 @@ async def handle_device(dev, manager):
         manager.release_device_keys(dev.path)
 
 
-async def monitor_hotplug(tasks, manager):
+async def monitor_hotplug(watchers, manager):
     loop = asyncio.get_running_loop()
     context = pyudev.Context()
     monitor = pyudev.Monitor.from_netlink(context)
@@ -108,53 +114,81 @@ async def monitor_hotplug(tasks, manager):
         device = await loop.run_in_executor(None, monitor.poll, 2.0)
         if device and device.device_node and device.device_node.startswith('/dev/input/event'):
             node = device.device_node
-            if device.action == 'remove':
-                if node in tasks:
-                    old_task = tasks.pop(node)
-                    old_task.cancel()
+            action = device.action
+            if action == 'remove':
+                if node in watchers:
+                    w = watchers.pop(node)
+                    w.task.cancel()
+                    try:
+                        w.dev.close()
+                    except Exception:
+                        pass
                     manager.release_device_keys(node)
-            elif device.action == 'add':
+            elif action == 'add':
                 await asyncio.sleep(0.5)  # give permissions/udev time to settle
-                # If an existing task for this node is somehow still registered, cancel it first
-                if node in tasks:
-                    old_task = tasks.pop(node)
-                    old_task.cancel()
+                if node in watchers:
+                    w = watchers.pop(node)
+                    w.task.cancel()
+                    try:
+                        w.dev.close()
+                    except Exception:
+                        pass
                     manager.release_device_keys(node)
                 try:
                     dev = evdev.InputDevice(node)
                     if is_candidate_device(dev):
-                        tasks[node] = asyncio.create_task(handle_device(dev, manager))
+                        task = asyncio.create_task(handle_device(dev, manager))
+                        watchers[node] = DeviceWatcher(dev, task)
                 except Exception:
                     pass
 
 
 async def main():
     manager = MetaScrollManager()
-    tasks = {}
+    watchers = {}
 
     for path in evdev.list_devices():
         try:
             dev = evdev.InputDevice(path)
             if is_candidate_device(dev):
-                tasks[dev.path] = asyncio.create_task(handle_device(dev, manager))
+                task = asyncio.create_task(handle_device(dev, manager))
+                watchers[dev.path] = DeviceWatcher(dev, task)
         except Exception:
             pass
 
-    asyncio.create_task(monitor_hotplug(tasks, manager))
+    asyncio.create_task(monitor_hotplug(watchers, manager))
 
     while True:
-        # Check active tasks and prune dead ones
-        dead = [p for p, t in tasks.items() if t.done()]
-        for p in dead:
-            del tasks[p]
+        # Check active watchers and prune dead/stale devices
+        for path, w in list(watchers.items()):
+            if w.task.done():
+                try:
+                    w.dev.close()
+                except Exception:
+                    pass
+                del watchers[path]
+                continue
+
+            # Proactively check if device was disconnected or destroyed
+            try:
+                w.dev.active_keys()
+            except OSError:
+                w.task.cancel()
+                try:
+                    w.dev.close()
+                except Exception:
+                    pass
+                manager.release_device_keys(path)
+                del watchers[path]
 
         # Scan for any candidate devices that might not have triggered a udev netlink event
         for path in evdev.list_devices():
-            if path not in tasks:
+            if path not in watchers:
                 try:
                     dev = evdev.InputDevice(path)
                     if is_candidate_device(dev):
-                        tasks[path] = asyncio.create_task(handle_device(dev, manager))
+                        task = asyncio.create_task(handle_device(dev, manager))
+                        watchers[path] = DeviceWatcher(dev, task)
                 except Exception:
                     pass
 
