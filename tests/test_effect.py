@@ -70,9 +70,12 @@ def test_overview_mouse_wheel_navigation():
     assert "function stepDesktop(" in screen_view
     assert "virtualDesktopNavigationWrapsAround" in screen_view
 
-    # Higher resistance in Overview (480 threshold to account for ScrollFactor + 280ms debounce)
-    assert "readonly property int wheelThreshold: 480" in screen_view
-    assert "readonly property int wheelDebounceMs: 280" in screen_view
+    # Configurable resistance in Overview (default 276 threshold + 200ms debounce)
+    assert "OverviewWheelThreshold" in screen_view
+    assert "276" in screen_view
+    assert "readonly property int wheelDebounceMs: 200" in screen_view
+    assert '<entry name="OverviewWheelThreshold" type="Int">' in (ROOT / "contents/config/main.xml").read_text()
+    assert 'name="kcfg_OverviewWheelThreshold"' in (ROOT / "contents/ui/config.ui").read_text()
     assert "property real accumulatedWheelDelta: 0" in screen_view
     assert "function handleOverviewWheel(event)" in screen_view
 

@@ -139,8 +139,8 @@ FocusScope {
 
     property double lastWheelSwitchTime: 0
     property real accumulatedWheelDelta: 0
-    readonly property int wheelThreshold: 480
-    readonly property int wheelDebounceMs: 280
+    readonly property int wheelThreshold: (effect.configuration && effect.configuration.OverviewWheelThreshold !== undefined) ? effect.configuration.OverviewWheelThreshold : 276
+    readonly property int wheelDebounceMs: 200
 
     function handleOverviewWheel(event) {
         if (!container.isPrimaryScreen) {

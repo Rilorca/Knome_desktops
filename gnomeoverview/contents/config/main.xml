@@ -19,5 +19,8 @@
         <entry name="HotCornerEnabled" type="Bool">
             <default>false</default>
         </entry>
+        <entry name="OverviewWheelThreshold" type="Int">
+            <default>276</default>
+        </entry>
     </group>
 </kcfg>
