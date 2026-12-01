@@ -28,6 +28,7 @@ def test_milou_search_integration():
     assert "Milou.ResultsView" in screen_view
     assert "id: searchResults" in screen_view
     assert "queryString:" in screen_view
+    assert "event.accepted = false;" in screen_view
 
 def test_gnome_tweaks():
     assert "gridUnit * 8" in qml["DesktopBar.qml"]

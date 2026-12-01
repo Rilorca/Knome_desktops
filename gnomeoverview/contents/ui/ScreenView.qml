@@ -913,6 +913,8 @@ FocusScope {
                     if (currentIndex <= 0) {
                         searchField.forceActiveFocus();
                         event.accepted = true;
+                    } else {
+                        event.accepted = false;
                     }
                 }
             }
