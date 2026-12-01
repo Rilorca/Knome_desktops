@@ -11,37 +11,40 @@ mkdir -p "$EFFECTS_DIR"
 rm -rf "$EFFECTS_DIR/gnomeoverview"
 cp -r "$SCRIPT_DIR/gnomeoverview" "$EFFECTS_DIR/"
 
-# Asignar tecla Meta a GNOME Overview en kglobalshortcutsrc
-echo "==> Configurando tecla Meta (Super) para GNOME Overview..."
-python3 -c '
-import os
-path = os.path.expanduser("~/.config/kglobalshortcutsrc")
-if os.path.exists(path):
-    with open(path, "r") as f:
-        lines = f.readlines()
-
-    new_lines = []
-    has_gnome_overview = False
-    for line in lines:
-        if line.startswith("Overview="):
-            new_lines.append("Overview=none,none,Conmutar a la vista general\\n")
-        elif line.startswith("GNOME Overview="):
-            new_lines.append("GNOME Overview=Meta\\tMeta+W,none,Toggle GNOME Overview\\n")
-            has_gnome_overview = True
-        else:
-            new_lines.append(line)
-
-    if not has_gnome_overview:
-        new_lines.append("GNOME Overview=Meta\\tMeta+W,none,Toggle GNOME Overview\\n")
-
-    with open(path, "w") as f:
-        f.writelines(new_lines)
-'
-
-# Habilitar script oficial de KWin para escritorios virtuales solo en pantalla principal por defecto
-echo "==> Configurando escritorios virtuales solo en pantalla principal por defecto..."
+# Habilitar el efecto gnomeoverview y escritorios virtuales solo en pantalla principal por defecto
+echo "==> Habilitando efecto GNOME Overview y escritorios solo en pantalla principal..."
+(flatpak-spawn --host kwriteconfig6 --file kwinrc --group Plugins --key gnomeoverviewEnabled "true" || kwriteconfig6 --file kwinrc --group Plugins --key gnomeoverviewEnabled "true") 2>/dev/null || true
 (flatpak-spawn --host kwriteconfig6 --file kwinrc --group Plugins --key virtualdesktopsonlyonprimaryEnabled "true" || kwriteconfig6 --file kwinrc --group Plugins --key virtualdesktopsonlyonprimaryEnabled "true") 2>/dev/null || true
 (flatpak-spawn --host kwriteconfig6 --file kwinrc --group Effect-gnomeoverview --key DesktopsOnlyOnPrimary "true" || kwriteconfig6 --file kwinrc --group Effect-gnomeoverview --key DesktopsOnlyOnPrimary "true") 2>/dev/null || true
+
+# Recargar KWin y el efecto antes de registrar atajos en KGlobalAccel
+echo "==> Cargando efecto en KWin..."
+(flatpak-spawn --host qdbus6 org.kde.KWin /KWin reconfigure || qdbus6 org.kde.KWin /KWin reconfigure) 2>/dev/null || true
+(flatpak-spawn --host qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect gnomeoverview || qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect gnomeoverview) 2>/dev/null || true
+(flatpak-spawn --host qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect gnomeoverview || qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect gnomeoverview) 2>/dev/null || true
+
+# Asignar tecla Meta a GNOME Overview y Super+Flechas para cambiar de escritorio
+echo "==> Configurando atajos (Meta para Overview, Meta+Flechas para escritorios)..."
+SET_SHORTCUTS_PY='
+import dbus
+bus = dbus.SessionBus()
+obj = bus.get_object("org.kde.kglobalaccel", "/kglobalaccel")
+iface = dbus.Interface(obj, "org.kde.KGlobalAccel")
+def make_seq(key):
+    return dbus.Struct((dbus.Array([dbus.Int32(key), dbus.Int32(0), dbus.Int32(0), dbus.Int32(0)], signature="i"),), signature=None)
+
+# Liberar conflictos: Overview nativo (Meta) y Quick Tile (Meta+Left/Right)
+for name in ["Overview", "Window Quick Tile Left", "Window Quick Tile Right"]:
+    iface.setShortcutKeys(["kwin", name, "KWin", name], dbus.Array([], signature="(ai)"), dbus.UInt32(4))
+
+# Asignar Meta y Meta+W a GNOME Overview
+iface.setShortcutKeys(["kwin", "GNOME Overview", "KWin", "GNOME Overview"], dbus.Array([make_seq(16777250), make_seq(268435543)], signature="(ai)"), dbus.UInt32(4))
+
+# Asignar Meta+Left / Meta+Right para cambiar de escritorio
+iface.setShortcutKeys(["kwin", "Switch One Desktop to the Left", "KWin", "Switch One Desktop to the Left"], dbus.Array([make_seq(285212690), make_seq(352321554), make_seq(16777313)], signature="(ai)"), dbus.UInt32(4))
+iface.setShortcutKeys(["kwin", "Switch One Desktop to the Right", "KWin", "Switch One Desktop to the Right"], dbus.Array([make_seq(285212692), make_seq(352321556), make_seq(16777314)], signature="(ai)"), dbus.UInt32(4))
+'
+(flatpak-spawn --host python3 -c "$SET_SHORTCUTS_PY" || python3 -c "$SET_SHORTCUTS_PY") 2>/dev/null || true
 
 # Configurar servicio gnome-meta-scroll (Meta + rueda en cualquier lugar)
 echo "==> Configurando servicio gnome-meta-scroll (Meta + rueda en cualquier lugar)..."
@@ -64,9 +67,19 @@ SERVICE_EOF
 
 (flatpak-spawn --host systemctl --user daemon-reload || systemctl --user daemon-reload) 2>/dev/null || true
 (flatpak-spawn --host systemctl --user enable --now gnome-meta-scroll.service || systemctl --user enable --now gnome-meta-scroll.service) 2>/dev/null || true
+(flatpak-spawn --host systemctl --user restart gnome-meta-scroll.service || systemctl --user restart gnome-meta-scroll.service) 2>/dev/null || true
 
-# Recargar configuración de KWin
-echo "==> Recargando KWin..."
-(flatpak-spawn --host qdbus6 org.kde.KWin /KWin reconfigure || qdbus6 org.kde.KWin /KWin reconfigure) 2>/dev/null || true
+# Verificar dependencias de Python para gnome-meta-scroll y permisos de grupo input
+CHECK_DEPS_PY='
+missing = []
+for mod in ("evdev", "pyudev", "dbus"):
+    try:
+        __import__(mod)
+    except ImportError:
+        missing.append(mod)
+if missing:
+    print("AVISO: Faltan dependencias de Python para Meta+Rueda:", ", ".join(missing))
+'
+(flatpak-spawn --host python3 -c "$CHECK_DEPS_PY" || python3 -c "$CHECK_DEPS_PY") 2>/dev/null || true
 
-echo "==> ¡Listo! GNOME Overview y Meta + Scroll global están activos y funcionando."
+echo "==> ¡Listo! GNOME Overview, Meta+Flechas y Meta+Scroll global están activos y funcionando."

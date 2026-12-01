@@ -242,6 +242,11 @@ FocusScope {
                     effect.activateView(view)
                 }
             }
+        } else if ((event.modifiers & Qt.MetaModifier) && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) {
+            if (container.isPrimaryScreen) {
+                container.stepDesktop(event.key === Qt.Key_Left ? -1 : 1);
+            }
+            event.accepted = true;
         } else if (event.key === Qt.Key_Left) {
             event.accepted = selectNext(WindowHeap.Direction.Left);
             if (!event.accepted) {
@@ -432,6 +437,14 @@ FocusScope {
                 allDesktopHeaps.currentHeap.resetSelected();
                 allDesktopHeaps.currentHeap.selectNextItem(WindowHeap.Direction.Down);
                 searchField.focus = true;
+            }
+            Keys.onPressed: (event) => {
+                if ((event.modifiers & Qt.MetaModifier) && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) {
+                    if (container.isPrimaryScreen) {
+                        container.stepDesktop(event.key === Qt.Key_Left ? -1 : 1);
+                    }
+                    event.accepted = true;
+                }
             }
             Keys.onDownPressed: (event) => {
                 if (searchResults.item && searchResults.item.milouView) {

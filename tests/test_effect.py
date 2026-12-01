@@ -114,3 +114,11 @@ def test_bottom_dock_margin_layout():
     assert "(minY - bottomMargin) * 0.5 * overviewVal" in screen_view
     assert "id: dockRepeater" in screen_view
     assert "function updateBottomDockHeight()" in screen_view
+
+def test_super_arrow_desktop_navigation():
+    screen_view = qml["ScreenView.qml"]
+    assert "(event.modifiers & Qt.MetaModifier) && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)" in screen_view
+    assert "container.stepDesktop(event.key === Qt.Key_Left ? -1 : 1)" in screen_view
+    install_sh = (ROOT.parent / "install.sh").read_text()
+    assert "Switch One Desktop to the Left" in install_sh
+    assert "Switch One Desktop to the Right" in install_sh

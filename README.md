@@ -14,12 +14,14 @@ Una experiencia fiel al flujo de trabajo de **GNOME Shell Workspaces** integrada
   - Tira superior horizontal de escritorios virtuales al estilo GNOME 40+.
   - Búsqueda integrada completa con Milou/KRunner (abre aplicaciones, busca archivos, calcula operaciones y ejecuta comandos directamente).
   - Activación con solo presionar la tecla **Meta (Super)** o `Meta + W`.
-- 🔄 **Navegación con Rueda del Mouse (GNOME-style)**:
-  - **En el Overview**: Gira la rueda del mouse en cualquier parte de la vista general para alternar entre escritorios virtuales.
-  - **Global (`Meta + Rueda`)**: Mantén presionada la tecla `Meta` y gira la rueda del mouse en cualquier ventana o espacio libre para cambiar de escritorio virtual inmediatamente. Soporta ruedas normales y ruedas de alta resolución (Logitech MagSpeed, MX Master, etc.).
+- 🔄 **Navegación con Rueda y Teclado (GNOME-style)**:
+  - **En el Overview**: Gira la rueda del mouse o usa `Super + Flecha Izquierda / Derecha` para alternar entre escritorios virtuales.
+  - **Global (`Meta + Rueda` y `Meta + Flechas`)**: Mantén presionada `Meta` y gira la rueda del mouse o usa las flechas izquierda/derecha en cualquier ventana o espacio libre para cambiar de escritorio inmediatamente. Soporta ruedas normales y de alta resolución (Logitech MagSpeed, MX Master, etc.).
 - 🖥️ **Escritorios virtuales solo en pantalla principal (Multi-monitor perfeccionado)**:
   - Por defecto, los escritorios virtuales solo existen y cambian en el monitor principal.
   - Las pantallas secundarias permanecen estáticas y no se desplazan ni duplican escritorios al navegar.
+- 🚫 **Sin hot corner molesto por defecto**:
+  - La esquina caliente superior derecha viene desactivada por defecto y puede activarse opcionalmente en la configuración del efecto.
 
 ---
 
@@ -53,21 +55,20 @@ git clone https://github.com/Rilorca/Knome_desktops.git && cd Knome_desktops && 
 ## ⚙️ Requisitos
 
 - **KDE Plasma 6** con **KWin Wayland**.
-- **Python 3** con el paquete `python-evdev` (usado por el servicio de `Meta + Rueda`).
-  - En **Arch / Manjaro / CachyOS**: `sudo pacman -S python-evdev`
-  - En **Fedora**: `sudo dnf install python3-evdev`
-  - En **Ubuntu / Debian**: `sudo apt install python3-evdev`
-  - *Nota*: Tu usuario debe pertenecer al grupo `input` para leer eventos del ratón (`sudo usermod -aG input $USER`).
+- **Python 3** con `python-evdev`, `python-pyudev` y `python-dbus` (usados por el instalador y el servicio `Meta + Rueda`).
+  - En **Arch / Manjaro / CachyOS**: `sudo pacman -S python-evdev python-pyudev python-dbus`
+  - En **Fedora**: `sudo dnf install python3-evdev python3-pyudev python3-dbus`
+  - En **Ubuntu / Debian**: `sudo apt install python3-evdev python3-pyudev python3-dbus`
+  - *Nota*: Tu usuario debe pertenecer al grupo `input` para leer eventos del ratón (`sudo usermod -aG input $USER` y reiniciar sesión).
 
 ---
 
 ## 🛠️ ¿Qué hace `install.sh`?
 
-1. Instala el efecto `gnomeoverview` en `~/.local/share/kwin/effects/gnomeoverview`.
-2. Asigna la tecla `Meta` / `Super` para abrir y cerrar el GNOME Overview.
-3. Activa la opción para mantener los escritorios virtuales exclusivamente en la pantalla principal.
-4. Habilita el servicio de usuario de systemd `gnome-meta-scroll.service` para el cambio de escritorio con `Meta + Rueda`.
-5. Recarga la configuración de KWin en caliente.
+1. Instala y habilita el efecto `gnomeoverview` en `~/.local/share/kwin/effects/gnomeoverview`.
+2. Activa la opción para mantener los escritorios virtuales exclusivamente en la pantalla principal.
+3. Carga el efecto en KWin y configura vía `KGlobalAccel` la tecla `Meta` / `Meta+W` para el Overview y `Meta+Flecha Izquierda/Derecha` para navegar entre escritorios.
+4. Habilita y arranca el servicio de usuario de systemd `gnome-meta-scroll.service` para el cambio de escritorio con `Meta + Rueda`.
 
 ---
 
