@@ -122,3 +122,21 @@ def test_super_arrow_desktop_navigation():
     install_sh = (ROOT.parent / "install.sh").read_text()
     assert "Switch One Desktop to the Left" in install_sh
     assert "Switch One Desktop to the Right" in install_sh
+
+def test_repo_hygiene_and_packaging_for_new_users():
+    repo = ROOT.parent
+    install_sh = repo / "install.sh"
+    assert install_sh.stat().st_mode & 0o111, "install.sh debe ser ejecutable"
+
+    readme = (repo / "README.md").read_text()
+    for dep in ("evdev", "pyudev", "dbus"):
+        assert dep in readme, f"README debe documentar {dep}"
+    assert "./install.sh" in readme
+
+    # Sin rutas hardcodeadas al usuario local en archivos fuente
+    for folder in (ROOT, repo / "gnome-meta-scroll"):
+        for file_path in folder.rglob("*"):
+            if file_path.is_file() and file_path.suffix in {".qml", ".py", ".xml", ".ui", ".json", ".sh"}:
+                assert "/home/rodrigo" not in file_path.read_text(), str(file_path)
+    assert "/home/rodrigo" not in install_sh.read_text()
+    assert "/home/rodrigo" not in readme

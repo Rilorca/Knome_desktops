@@ -77,9 +77,9 @@ git clone https://github.com/Rilorca/Knome_desktops.git && cd Knome_desktops && 
 Para ejecutar la suite de pruebas unitarias:
 
 ```bash
-python3 -m venv .venv
+python3 -m venv --system-site-packages .venv
 source .venv/bin/activate
-pip install -r <(echo "pytest")
+pip install pytest
 pytest -v tests
 ```
 

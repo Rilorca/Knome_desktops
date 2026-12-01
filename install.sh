@@ -19,9 +19,12 @@ echo "==> Habilitando efecto GNOME Overview y escritorios solo en pantalla princ
 
 # Recargar KWin y el efecto antes de registrar atajos en KGlobalAccel
 echo "==> Cargando efecto en KWin..."
-(flatpak-spawn --host qdbus6 org.kde.KWin /KWin reconfigure || qdbus6 org.kde.KWin /KWin reconfigure) 2>/dev/null || true
-(flatpak-spawn --host qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect gnomeoverview || qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect gnomeoverview) 2>/dev/null || true
-(flatpak-spawn --host qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect gnomeoverview || qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect gnomeoverview) 2>/dev/null || true
+QDBUS_BIN="$(command -v qdbus6 || command -v qdbus-qt6 || command -v qdbus || true)"
+if [ -n "$QDBUS_BIN" ]; then
+    (flatpak-spawn --host "$QDBUS_BIN" org.kde.KWin /KWin reconfigure || "$QDBUS_BIN" org.kde.KWin /KWin reconfigure) 2>/dev/null || true
+    (flatpak-spawn --host "$QDBUS_BIN" org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect gnomeoverview || "$QDBUS_BIN" org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect gnomeoverview) 2>/dev/null || true
+    (flatpak-spawn --host "$QDBUS_BIN" org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect gnomeoverview || "$QDBUS_BIN" org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect gnomeoverview) 2>/dev/null || true
+fi
 
 # Asignar tecla Meta a GNOME Overview y Super+Flechas para cambiar de escritorio
 echo "==> Configurando atajos (Meta para Overview, Meta+Flechas para escritorios)..."
@@ -81,5 +84,8 @@ if missing:
     print("AVISO: Faltan dependencias de Python para Meta+Rueda:", ", ".join(missing))
 '
 (flatpak-spawn --host python3 -c "$CHECK_DEPS_PY" || python3 -c "$CHECK_DEPS_PY") 2>/dev/null || true
+if ! (flatpak-spawn --host id -nG || id -nG) 2>/dev/null | tr ' ' '\n' | grep -qx "input"; then
+    echo "AVISO: Tu usuario no pertenece al grupo 'input'. Ejecuta: sudo usermod -aG input \$USER y reinicia sesión para que Meta+Rueda funcione."
+fi
 
 echo "==> ¡Listo! GNOME Overview, Meta+Flechas y Meta+Scroll global están activos y funcionando."
