@@ -64,9 +64,19 @@ function enterFullscreen(window) {
         return;
     }
     const originalDesktops = window.desktops ? window.desktops.slice() : [];
-    const insertIndex = workspace.desktops.length;
     const appName = formatAppName(window);
 
+    // If window is already the sole window on a non-first desktop (e.g. after script reload), reuse & rename it
+    if (originalDesktops.length === 1) {
+        const curDesk = originalDesktops[0];
+        if (workspace.desktops.indexOf(curDesk) > 0 && isDesktopEmpty(curDesk, window)) {
+            curDesk.name = appName;
+            dedicatedMap.set(window, { desktop: curDesk, originalDesktops: [workspace.desktops[0]] });
+            return;
+        }
+    }
+
+    const insertIndex = workspace.desktops.length;
     workspace.createDesktop(insertIndex, appName);
     const newDesktop = workspace.desktops[insertIndex] || workspace.desktops[workspace.desktops.length - 1];
     if (!newDesktop) {

@@ -6,6 +6,14 @@ EFFECTS_DIR="$HOME/.local/share/kwin/effects"
 SCRIPTS_DIR="$HOME/.local/share/kwin/scripts"
 SYSTEMD_USER_DIR="$HOME/.config/systemd/user"
 
+run_host() {
+    if command -v flatpak-spawn >/dev/null 2>&1 && flatpak-spawn --host true 2>/dev/null; then
+        flatpak-spawn --host "$@"
+    else
+        "$@"
+    fi
+}
+
 echo "==> Instalando efecto GNOME Overview..."
 mkdir -p "$EFFECTS_DIR"
 rm -rf "$EFFECTS_DIR/gnomeoverview"
@@ -18,21 +26,21 @@ cp -r "$SCRIPT_DIR/fullscreenworkspaces" "$SCRIPTS_DIR/"
 
 # Habilitar el efecto gnomeoverview y escritorios virtuales solo en pantalla principal por defecto
 echo "==> Habilitando efecto GNOME Overview, escritorios en pantalla principal y escritorios fullscreen..."
-(flatpak-spawn --host kwriteconfig6 --file kwinrc --group Plugins --key gnomeoverviewEnabled "true" || kwriteconfig6 --file kwinrc --group Plugins --key gnomeoverviewEnabled "true") 2>/dev/null || true
-(flatpak-spawn --host kwriteconfig6 --file kwinrc --group Plugins --key virtualdesktopsonlyonprimaryEnabled "true" || kwriteconfig6 --file kwinrc --group Plugins --key virtualdesktopsonlyonprimaryEnabled "true") 2>/dev/null || true
-(flatpak-spawn --host kwriteconfig6 --file kwinrc --group Plugins --key fullscreenworkspacesEnabled "true" || kwriteconfig6 --file kwinrc --group Plugins --key fullscreenworkspacesEnabled "true") 2>/dev/null || true
-(flatpak-spawn --host kwriteconfig6 --file kwinrc --group Effect-gnomeoverview --key DesktopsOnlyOnPrimary "true" || kwriteconfig6 --file kwinrc --group Effect-gnomeoverview --key DesktopsOnlyOnPrimary "true") 2>/dev/null || true
+run_host kwriteconfig6 --file kwinrc --group Plugins --key gnomeoverviewEnabled "true" 2>/dev/null || true
+run_host kwriteconfig6 --file kwinrc --group Plugins --key virtualdesktopsonlyonprimaryEnabled "true" 2>/dev/null || true
+run_host kwriteconfig6 --file kwinrc --group Plugins --key fullscreenworkspacesEnabled "true" 2>/dev/null || true
+run_host kwriteconfig6 --file kwinrc --group Effect-gnomeoverview --key DesktopsOnlyOnPrimary "true" 2>/dev/null || true
 
 # Recargar KWin y el efecto antes de registrar atajos en KGlobalAccel
-echo "==> Cargando efecto en KWin..."
-QDBUS_BIN="$(command -v qdbus6 || command -v qdbus-qt6 || command -v qdbus || true)"
+echo "==> Cargando efecto y scripts en KWin..."
+QDBUS_BIN="$(run_host sh -c 'command -v qdbus6 || command -v qdbus-qt6 || command -v qdbus || true')"
 if [ -n "$QDBUS_BIN" ]; then
-    (flatpak-spawn --host "$QDBUS_BIN" org.kde.KWin /KWin reconfigure || "$QDBUS_BIN" org.kde.KWin /KWin reconfigure) 2>/dev/null || true
-    (flatpak-spawn --host "$QDBUS_BIN" org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect gnomeoverview || "$QDBUS_BIN" org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect gnomeoverview) 2>/dev/null || true
-    (flatpak-spawn --host "$QDBUS_BIN" org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect gnomeoverview || "$QDBUS_BIN" org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect gnomeoverview) 2>/dev/null || true
-    (flatpak-spawn --host "$QDBUS_BIN" org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript fullscreenworkspaces || "$QDBUS_BIN" org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript fullscreenworkspaces) 2>/dev/null || true
-    (flatpak-spawn --host "$QDBUS_BIN" org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "$SCRIPTS_DIR/fullscreenworkspaces/contents/code/main.js" fullscreenworkspaces || "$QDBUS_BIN" org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "$SCRIPTS_DIR/fullscreenworkspaces/contents/code/main.js" fullscreenworkspaces) 2>/dev/null || true
-    (flatpak-spawn --host "$QDBUS_BIN" org.kde.KWin /Scripting org.kde.kwin.Scripting.start || "$QDBUS_BIN" org.kde.KWin /Scripting org.kde.kwin.Scripting.start) 2>/dev/null || true
+    run_host "$QDBUS_BIN" org.kde.KWin /KWin reconfigure 2>/dev/null || true
+    run_host "$QDBUS_BIN" org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect gnomeoverview >/dev/null 2>&1 || true
+    run_host "$QDBUS_BIN" org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect gnomeoverview >/dev/null 2>&1 || true
+    run_host "$QDBUS_BIN" org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript fullscreenworkspaces >/dev/null 2>&1 || true
+    run_host "$QDBUS_BIN" org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "$SCRIPTS_DIR/fullscreenworkspaces/contents/code/main.js" fullscreenworkspaces >/dev/null 2>&1 || true
+    run_host "$QDBUS_BIN" org.kde.KWin /Scripting org.kde.kwin.Scripting.start >/dev/null 2>&1 || true
 fi
 
 # Asignar tecla Meta a GNOME Overview y Super+Flechas para cambiar de escritorio
