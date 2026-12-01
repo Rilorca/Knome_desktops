@@ -82,3 +82,35 @@ def test_overview_mouse_wheel_navigation():
 
     # Correct per-desktop background binding
     assert "desktop: mainBackground.desktop" in screen_view
+
+def test_hot_corner_disabled_by_default_and_configurable():
+    config_xml = (ROOT / "contents/config/main.xml").read_text()
+    assert '<entry name="HotCornerEnabled" type="Bool">' in config_xml
+    assert '<default>false</default>' in config_xml
+
+    config_ui = (ROOT / "contents/ui/config.ui").read_text()
+    assert 'name="kcfg_HotCornerEnabled"' in config_ui
+
+    main_qml = qml["main.qml"]
+    assert "property bool hotCornerEnabled" in main_qml
+    assert "active: effect.hotCornerEnabled" in main_qml
+
+def test_desktop_numbering_and_no_undefined():
+    desktop_bar = qml["DesktopBar.qml"]
+    assert "function createDesktop()" in desktop_bar
+    assert 'delegate.desktop.name !== "undefined"' in desktop_bar
+    assert "bar.createDesktop()" in desktop_bar
+    assert "desktopModel.create(" in desktop_bar  # only inside createDesktop()
+
+    screen_view = qml["ScreenView.qml"]
+    assert "bar.createDesktop()" in screen_view
+    assert "desktopModel.create(" not in screen_view
+
+def test_bottom_dock_margin_layout():
+    screen_view = qml["ScreenView.qml"]
+    assert "property int bottomDockHeight" in screen_view
+    assert "property int bottomMargin: bottomDockHeight +" in screen_view
+    assert "property int maxHeight: currentGeometry.height - minY - bottomMargin" in screen_view
+    assert "(minY - bottomMargin) * 0.5 * overviewVal" in screen_view
+    assert "id: dockRepeater" in screen_view
+    assert "function updateBottomDockHeight()" in screen_view

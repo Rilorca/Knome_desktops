@@ -9,6 +9,7 @@ KWinComponents.SceneEffect {
     property bool activated: false
     readonly property int animationDuration: effect.configuration.Duration
     readonly property bool desktopsOnlyOnPrimary: effect.configuration.DesktopsOnlyOnPrimary !== undefined ? effect.configuration.DesktopsOnlyOnPrimary : true
+    readonly property bool hotCornerEnabled: effect.configuration.HotCornerEnabled !== undefined ? effect.configuration.HotCornerEnabled : false
 
     // ---- shim of OverviewEffect's C++ API used by ScreenView/DesktopBar ----
     property string searchText: ""
@@ -31,6 +32,7 @@ KWinComponents.SceneEffect {
     delegate: mainDelegate
 
     Instantiator {
+        active: effect.hotCornerEnabled
         model: effect.configuration.BorderActivate
         KWinComponents.ScreenEdgeHandler {
             mode: KWinComponents.ScreenEdgeHandler.Pointer

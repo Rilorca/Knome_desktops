@@ -213,7 +213,7 @@ FocusScope {
                 effect.deactivate();
             }
         } else if (event.key === Qt.Key_Plus || event.key === Qt.Key_Equal) {
-            desktopModel.create(desktopModel.rowCount());
+            bar.createDesktop();
         } else if (event.key === Qt.Key_Minus) {
             desktopModel.remove(desktopModel.rowCount() - 1);
         } else if (event.key >= Qt.Key_F1 && event.key <= Qt.Key_F12) {
@@ -411,8 +411,8 @@ FocusScope {
         anchors.left: container.verticalDesktopBar ? desktopBar.right : parent.left
         anchors.right: parent.right
         anchors.top: container.verticalDesktopBar ? parent.top : desktopBar.bottom
-        anchors.topMargin: Kirigami.Units.largeSpacing
-        height: searchField.height + 1 * Kirigami.Units.largeSpacing
+        anchors.topMargin: Kirigami.Units.gridUnit
+        height: searchField.height
 
         PlasmaExtras.SearchField {
             id: searchField
@@ -457,10 +457,25 @@ FocusScope {
     property var currentGeometry: targetScreen.geometry
 
     // These are the minimum position of maximum size of the desktop preview in the overview
+    property int bottomDockHeight: 0
+    property int bottomMargin: bottomDockHeight + Kirigami.Units.largeSpacing
     property int minX: Kirigami.Units.largeSpacing + (container.verticalDesktopBar && desktopBar.visible ? desktopBar.width : 0)
-    property int minY: Kirigami.Units.largeSpacing + (topBar.visible ? (topBar.height + (container.verticalDesktopBar || !desktopBar.visible ? 0 : desktopBar.height)) : 0)
+    property int minY: topBar.visible ? (topBar.y + topBar.height + Kirigami.Units.gridUnit) : Kirigami.Units.largeSpacing
     property int maxWidth: currentGeometry.width - minX - Kirigami.Units.gridUnit * 2
-    property int maxHeight: currentGeometry.height - minY - Kirigami.Units.gridUnit * 2
+    property int maxHeight: currentGeometry.height - minY - bottomMargin
+
+    function updateBottomDockHeight() {
+        let maxBottom = 0;
+        const screenH = currentGeometry.height;
+        const screenMidY = screenH / 2;
+        for (let i = 0; i < dockRepeater.count; i++) {
+            const item = dockRepeater.itemAt(i);
+            if (item && item.visible && item.height > 0 && (item.y + item.height / 2) > screenMidY) {
+                maxBottom = Math.max(maxBottom, screenH - item.y);
+            }
+        }
+        bottomDockHeight = Math.round(maxBottom);
+    }
 
     property int desktops: Math.max(bar.desktopCount, 2)
     property int columns: Math.ceil(desktops / rows)
@@ -504,7 +519,7 @@ FocusScope {
                 Layout.alignment: Qt.AlignHCenter
                 text: i18ndc("kwin", "@action:button", "Add Virtual Desktop")
                 icon.name: "list-add-symbolic"
-                onClicked: desktopModel.create(desktopModel.rowCount())
+                onClicked: bar.createDesktop()
             }
 
             PC3.Button {
@@ -622,7 +637,7 @@ FocusScope {
                     Translate {
                         id: desktopTranslation
                         x: minX * 0.5 * overviewVal + deltaColumn * width * (1 - gridVal)
-                        y: minY * 0.5 * overviewVal + deltaRow * height * (1 - gridVal)
+                        y: (minY - bottomMargin) * 0.5 * overviewVal + deltaRow * height * (1 - gridVal)
                     }
                 ]
 
@@ -902,12 +917,16 @@ FocusScope {
     }
 
     Repeater {
+        id: dockRepeater
         model: KWinComponents.WindowFilterModel {
             desktop: currentDesktop
             screenName: targetScreen.name
             windowModel: stackModel
             windowType: KWinComponents.WindowFilterModel.Dock
         }
+
+        onItemAdded: container.updateBottomDockHeight()
+        onItemRemoved: container.updateBottomDockHeight()
 
         KWinComponents.WindowThumbnail {
             id: windowThumbnail
@@ -919,6 +938,9 @@ FocusScope {
             width: model.window.width
             height: model.window.height
             opacity: 1  // panels stay visible during the overview
+            onVisibleChanged: container.updateBottomDockHeight()
+            onYChanged: container.updateBottomDockHeight()
+            onHeightChanged: container.updateBottomDockHeight()
         }
     }
 
@@ -937,6 +959,7 @@ FocusScope {
         // interacting with it, e.g. by adding desktops
         container.verticalDesktopBar = container.verticalDesktopBar
         organized = true
+        container.updateBottomDockHeight()
     }
 
     Connections {

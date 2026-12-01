@@ -32,6 +32,26 @@ Item {
     implicitHeight: columnHeight + 2 * Kirigami.Units.smallSpacing
     implicitWidth: columnWidth + 2 * Kirigami.Units.smallSpacing
 
+    function createDesktop() {
+        const existingNames = new Set();
+        for (let i = 0; i < desktopRepeater.count; i++) {
+            const item = desktopRepeater.itemAt(i);
+            if (item && item.desktop && item.desktop.name) {
+                existingNames.add(item.desktop.name);
+            }
+        }
+        let num = desktopModel.rowCount() + 1;
+        while (existingNames.has(i18nd("kwin", "Desktop %1", num))) {
+            num++;
+        }
+        const name = i18nd("kwin", "Desktop %1", num);
+        const created = desktopModel.create(desktopModel.rowCount());
+        if (created) {
+            created.name = name;
+        }
+        return created;
+    }
+
     Flickable {
         anchors.fill: parent
         leftMargin: Math.max(((width - contentWidth) / 2) + bar.highlightThickness, 0)
@@ -192,7 +212,7 @@ Item {
                         PC3.Label {
                             anchors.fill: parent
                             elide: Text.ElideRight
-                            text: delegate.desktop.name
+                            text: (delegate.desktop.name && delegate.desktop.name !== "undefined") ? delegate.desktop.name : i18nd("kwin", "Desktop %1", delegate.index + 1)
                             textFormat: Text.PlainText
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
@@ -277,7 +297,7 @@ Item {
                 Keys.onLeftPressed: nextItemInFocusChain(LayoutMirroring.enabled).forceActiveFocus(Qt.BacktabFocusReason);
                 Keys.onRightPressed: nextItemInFocusChain(!LayoutMirroring.enabled).forceActiveFocus(Qt.TabFocusReason);
 
-                onClicked: desktopModel.create(desktopModel.rowCount())
+                onClicked: bar.createDesktop()
 
                 DropArea {
                     anchors.fill: parent
@@ -285,7 +305,7 @@ Item {
                         drag.accepted = desktopCount < desktopModel.maximum;
                     }
                     onDropped: drag => {
-                        drag.source.desktops = [desktopModel.create(desktopModel.rowCount())];
+                        drag.source.desktops = [bar.createDesktop()];
                     }
                 }
             }
