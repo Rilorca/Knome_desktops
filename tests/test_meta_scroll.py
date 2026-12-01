@@ -115,3 +115,18 @@ def test_multi_device_and_disconnect_safety():
     # If keyboard 2 disconnects without sending key-up, release_device_keys cleans up its state
     mgr.release_device_keys("/dev/input/event5")
     assert not mgr.meta_pressed
+
+def test_hires_sub_notch_accumulation_matches_120_threshold():
+    mock_dbus = MagicMock()
+    mgr = MetaScrollManager(debounce_interval=0.05, dbus_interface=mock_dbus)
+    mgr.handle_event(MockEvent(ecodes.EV_KEY, ecodes.KEY_LEFTMETA, 1))
+
+    # Small hi-res micro-ticks (< 120) must accumulate and NOT trigger prematurely
+    assert not mgr.handle_event(MockEvent(ecodes.EV_REL, ecodes.REL_WHEEL_HI_RES, -30))
+    assert not mgr.handle_event(MockEvent(ecodes.EV_REL, ecodes.REL_WHEEL_HI_RES, -30))
+    assert not mgr.handle_event(MockEvent(ecodes.EV_REL, ecodes.REL_WHEEL_HI_RES, -30))
+    assert mock_dbus.invokeShortcut.call_count == 0
+
+    # Reaching -120 triggers one desktop switch to the right
+    assert mgr.handle_event(MockEvent(ecodes.EV_REL, ecodes.REL_WHEEL_HI_RES, -30))
+    mock_dbus.invokeShortcut.assert_called_with("Switch One Desktop to the Right")

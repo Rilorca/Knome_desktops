@@ -22,6 +22,8 @@ Una experiencia fiel al flujo de trabajo de **GNOME Shell Workspaces** integrada
   - Las pantallas secundarias permanecen estáticas y no se desplazan ni duplican escritorios al navegar.
 - 🚫 **Sin hot corner molesto por defecto**:
   - La esquina caliente superior derecha viene desactivada por defecto y puede activarse opcionalmente en la configuración del efecto.
+- 🖥️ **Escritorio dedicado para apps en pantalla completa**:
+  - Al poner una aplicación en fullscreen, se mueve automáticamente a un escritorio nuevo dedicado con el nombre de la aplicación, y vuelve a su escritorio original al salir (desactivable en *Preferencias del Sistema > Gestión de ventanas > Guiones de KWin > Fullscreen Workspaces*).
 
 ---
 
@@ -65,7 +67,7 @@ git clone https://github.com/Rilorca/Knome_desktops.git && cd Knome_desktops && 
 
 ## 🛠️ ¿Qué hace `install.sh`?
 
-1. Instala y habilita el efecto `gnomeoverview` en `~/.local/share/kwin/effects/gnomeoverview`.
+1. Instala y habilita el efecto `gnomeoverview` en `~/.local/share/kwin/effects/gnomeoverview` y el script `fullscreenworkspaces` en `~/.local/share/kwin/scripts/fullscreenworkspaces`.
 2. Activa la opción para mantener los escritorios virtuales exclusivamente en la pantalla principal.
 3. Carga el efecto en KWin y configura vía `KGlobalAccel` la tecla `Meta` / `Meta+W` para el Overview y `Meta+Flecha Izquierda/Derecha` para navegar entre escritorios.
 4. Habilita y arranca el servicio de usuario de systemd `gnome-meta-scroll.service` para el cambio de escritorio con `Meta + Rueda`.

@@ -137,6 +137,40 @@ FocusScope {
         return 0;
     }
 
+    property double lastWheelSwitchTime: 0
+    property real accumulatedWheelDelta: 0
+    readonly property int wheelThreshold: 480
+    readonly property int wheelDebounceMs: 280
+
+    function handleOverviewWheel(event) {
+        if (!container.isPrimaryScreen) {
+            return;
+        }
+        const yDelta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y;
+        const xDelta = event.angleDelta.x !== 0 ? event.angleDelta.x : event.pixelDelta.x;
+        const effectiveDelta = yDelta !== 0 ? yDelta : -xDelta;
+        if (effectiveDelta === 0) {
+            return;
+        }
+        event.accepted = true;
+        const delta = (event.inverted ? -1 : 1) * effectiveDelta;
+        if (accumulatedWheelDelta * delta < 0) {
+            accumulatedWheelDelta = 0;
+        }
+        accumulatedWheelDelta += delta;
+        if (Math.abs(accumulatedWheelDelta) < wheelThreshold) {
+            return;
+        }
+        const direction = accumulatedWheelDelta < 0 ? 1 : -1;
+        accumulatedWheelDelta = 0;
+        const now = Date.now();
+        if (now - lastWheelSwitchTime < wheelDebounceMs) {
+            return;
+        }
+        lastWheelSwitchTime = now;
+        stepDesktop(direction);
+    }
+
     function stepDesktop(direction) {
         const count = allDesktopHeaps.count;
         if (count < 2) {
@@ -294,28 +328,8 @@ FocusScope {
         z: -1
         acceptedButtons: Qt.NoButton
         enabled: container.isPrimaryScreen
-        property real accumulatedDelta: 0
 
-        onWheel: (wheel) => {
-            if (!container.isPrimaryScreen) return;
-            const yDelta = wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.pixelDelta.y;
-            const xDelta = wheel.angleDelta.x !== 0 ? wheel.angleDelta.x : wheel.pixelDelta.x;
-            const effectiveDelta = yDelta !== 0 ? yDelta : -xDelta;
-            if (effectiveDelta === 0) {
-                return;
-            }
-
-            accumulatedDelta += (wheel.inverted ? -1 : 1) * effectiveDelta;
-            if (accumulatedDelta <= -120) {
-                accumulatedDelta = 0;
-                container.stepDesktop(1);
-                wheel.accepted = true;
-            } else if (accumulatedDelta >= 120) {
-                accumulatedDelta = 0;
-                container.stepDesktop(-1);
-                wheel.accepted = true;
-            }
-        }
+        onWheel: (wheel) => container.handleOverviewWheel(wheel)
     }
 
     WheelHandler {
@@ -324,28 +338,8 @@ FocusScope {
         enabled: container.isPrimaryScreen
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         acceptedModifiers: Qt.NoModifier | Qt.MetaModifier | Qt.AltModifier | Qt.ControlModifier | Qt.ShiftModifier
-        property real accumulatedDelta: 0
 
-        onWheel: (event) => {
-            if (!container.isPrimaryScreen) return;
-            const yDelta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y;
-            const xDelta = event.angleDelta.x !== 0 ? event.angleDelta.x : event.pixelDelta.x;
-            const effectiveDelta = yDelta !== 0 ? yDelta : -xDelta;
-            if (effectiveDelta === 0) {
-                return;
-            }
-
-            accumulatedDelta += (event.inverted ? -1 : 1) * effectiveDelta;
-            if (accumulatedDelta <= -120) {
-                accumulatedDelta = 0;
-                container.stepDesktop(1);
-                event.accepted = true;
-            } else if (accumulatedDelta >= 120) {
-                accumulatedDelta = 0;
-                container.stepDesktop(-1);
-                event.accepted = true;
-            }
-        }
+        onWheel: (event) => container.handleOverviewWheel(event)
     }
 
     Item {

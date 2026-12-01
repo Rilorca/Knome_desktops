@@ -92,12 +92,16 @@ class Interface:
         )
         assert "¡Listo!" in proc.stdout
 
-        # 1. Effect files copied to fresh user's local KWin effects directory
+        # 1. Effect and script files copied to fresh user's local KWin directories
         effect_dir = fake_home / ".local/share/kwin/effects/gnomeoverview"
         assert (effect_dir / "metadata.json").is_file()
         assert (effect_dir / "contents/ui/ScreenView.qml").is_file()
         assert (effect_dir / "contents/ui/DesktopBar.qml").is_file()
         assert (effect_dir / "contents/ui/main.qml").is_file()
+
+        script_dir = fake_home / ".local/share/kwin/scripts/fullscreenworkspaces"
+        assert (script_dir / "metadata.json").is_file()
+        assert (script_dir / "contents/code/main.js").is_file()
 
         calls = [json.loads(line) for line in log_file.read_text().splitlines() if line.strip()]
 
@@ -105,6 +109,7 @@ class Interface:
         kw_calls = [c["args"] for c in calls if c["tool"] == "kwriteconfig6"]
         assert ["--file", "kwinrc", "--group", "Plugins", "--key", "gnomeoverviewEnabled", "true"] in kw_calls
         assert ["--file", "kwinrc", "--group", "Plugins", "--key", "virtualdesktopsonlyonprimaryEnabled", "true"] in kw_calls
+        assert ["--file", "kwinrc", "--group", "Plugins", "--key", "fullscreenworkspacesEnabled", "true"] in kw_calls
         assert ["--file", "kwinrc", "--group", "Effect-gnomeoverview", "--key", "DesktopsOnlyOnPrimary", "true"] in kw_calls
 
         # 3. Effect loaded before shortcuts are registered

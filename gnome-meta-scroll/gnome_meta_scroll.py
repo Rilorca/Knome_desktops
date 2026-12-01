@@ -8,10 +8,13 @@ from evdev import ecodes
 import pyudev
 
 class MetaScrollManager:
+    HI_RES_THRESHOLD = 120
+
     def __init__(self, debounce_interval=0.18, dbus_interface=None):
         self.debounce_interval = debounce_interval
         self.last_trigger_time = 0.0
         self.pressed_keys = set()
+        self.hi_res_accumulator = 0
         self.dbus_interface = dbus_interface
         if self.dbus_interface is None:
             self._init_dbus()
@@ -56,13 +59,21 @@ class MetaScrollManager:
                     self.pressed_keys.add((device_path, event.code))
                 else:
                     self.pressed_keys.discard((device_path, event.code))
+                    if not self.meta_pressed:
+                        self.hi_res_accumulator = 0
         elif event.type == ecodes.EV_REL and self.meta_pressed:
-            # Handle standard wheel as well as high-resolution wheel
-            # In high-res wheel, one notch is typically ±120
+            # Standard wheel: 1 tick == 1 full notch (120 hi-res units)
             if event.code == ecodes.REL_WHEEL and event.value != 0:
+                self.hi_res_accumulator = 0
                 return self.trigger_switch(event.value)
             elif hasattr(ecodes, "REL_WHEEL_HI_RES") and event.code == ecodes.REL_WHEEL_HI_RES and event.value != 0:
-                return self.trigger_switch(event.value)
+                if self.hi_res_accumulator * event.value < 0:
+                    self.hi_res_accumulator = 0
+                self.hi_res_accumulator += event.value
+                if abs(self.hi_res_accumulator) >= self.HI_RES_THRESHOLD:
+                    direction = 1 if self.hi_res_accumulator > 0 else -1
+                    self.hi_res_accumulator = 0
+                    return self.trigger_switch(direction)
         return False
 
 

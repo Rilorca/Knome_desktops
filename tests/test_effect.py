@@ -70,13 +70,17 @@ def test_overview_mouse_wheel_navigation():
     assert "function stepDesktop(" in screen_view
     assert "virtualDesktopNavigationWrapsAround" in screen_view
 
-    # Both MouseArea (with acceptedButtons: Qt.NoButton) and WheelHandler
-    assert "id: overviewWheelArea" in screen_view
-    assert "onWheel: (wheel) =>" in screen_view
-    assert "container.stepDesktop(" in screen_view
+    # Higher resistance in Overview (480 threshold to account for ScrollFactor + 280ms debounce)
+    assert "readonly property int wheelThreshold: 480" in screen_view
+    assert "readonly property int wheelDebounceMs: 280" in screen_view
+    assert "property real accumulatedWheelDelta: 0" in screen_view
+    assert "function handleOverviewWheel(event)" in screen_view
 
-    # WheelHandler with touchpad and modifiers support
+    # Both MouseArea (with acceptedButtons: Qt.NoButton) and WheelHandler forward to handleOverviewWheel
+    assert "id: overviewWheelArea" in screen_view
+    assert "onWheel: (wheel) => container.handleOverviewWheel(wheel)" in screen_view
     assert "id: overviewWheelHandler" in screen_view
+    assert "onWheel: (event) => container.handleOverviewWheel(event)" in screen_view
     assert "acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad" in screen_view
     assert "acceptedModifiers: Qt.NoModifier | Qt.MetaModifier" in screen_view
 

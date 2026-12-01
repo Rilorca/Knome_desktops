@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>FullscreenWorkspacesConfig</class>
+ <widget class="QWidget" name="FullscreenWorkspacesConfig">
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <item>
+    <widget class="QCheckBox" name="kcfg_Enabled">
+     <property name="text">
+      <string>Mover aplicaciones en pantalla completa a un escritorio virtual dedicado</string>
+     </property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+</ui>
